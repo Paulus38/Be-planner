@@ -69,7 +69,7 @@ Không ghi access token hoặc mật khẩu vào log. Khi báo lỗi, nên cung 
 |---|---:|---|
 | `SUPABASE_URL` | Có | URL project Supabase |
 | `SUPABASE_ANON_KEY` | Có | Anon key dùng cho client theo người dùng |
-| `SUPABASE_SERVICE_ROLE_KEY` | Khuyến nghị | Service-role key để đọc `sample_templates` và seed dữ liệu mẫu qua RLS |
+| `SUPABASE_SERVICE_ROLE_KEY` | Có | Service-role key để chạy kế hoạch tự động và một số thao tác backend qua RLS |
 | `JWT_SECRET` | Có | Secret ký JWT của ứng dụng |
 | `PORT` | Không | Port API, mặc định `3001` |
 | `FRONTEND_URL` | Không | Origin frontend cho CORS, mặc định `http://localhost:3000` |
@@ -82,8 +82,24 @@ Chạy SQL trong Supabase Dashboard → SQL Editor theo thứ tự:
 
 1. `supabase/migrations/20260922092619_create_initial_schema.sql`
 2. `supabase/migrations/20260923012252_add_multi_user_auth.sql`
+3. `supabase/migrations/20260923142446_add_dynamic_courses_support.sql`
+4. `supabase/migrations/20260924012011_add_user_preferences_table.sql`
+5. `supabase/migrations/20260924055532_20260924120000_custom_auth_and_sample_data.sql`
+6. `supabase/migrations/20260925160000_add_task_timing.sql`
+7. `supabase/migrations/20261124212808_add_daily_summary.sql`
+8. `supabase/migrations/20261204102500_create_daily_plan_runs.sql`
 
-Migration tạo các bảng cài đặt, hoạt động cố định, thời khóa biểu, môn học, task, phiên học, nhật ký, sách, mục tiêu và thống kê. Migration thứ hai thêm `user_id` và RLS `auth.uid() = user_id`.
+Migration tạo các bảng cài đặt, hoạt động cố định, thời khóa biểu, môn học, task, phiên học, nhật ký, sách, mục tiêu và thống kê. Migration thứ hai thêm `user_id` và RLS `auth.uid() = user_id`. Migration cuối tạo khóa chống chạy kế hoạch trùng trong cùng ngày.
+
+## Tự động lập kế hoạch hằng ngày
+
+Backend dùng NestJS Scheduler để lập kế hoạch cho từng tài khoản có cài đặt lúc **00:00 theo múi giờ `Asia/Ho_Chi_Minh`**. Backend cũng kiểm tra ngày hiện tại khi khởi động để bù lịch nếu server được khởi động sau nửa đêm. Kế hoạch chỉ tạo một lần mỗi người dùng/ngày.
+
+Tính năng này cần:
+
+- Chạy migration `20261204102500_create_daily_plan_runs.sql`.
+- Cấu hình `SUPABASE_SERVICE_ROLE_KEY` cho backend; không đặt key này ở frontend.
+- Dùng backend process luôn hoạt động. Nếu nền tảng tạm dừng hoặc scale về 0, cron không thể chạy đúng nửa đêm; backend sẽ tạo bù kế hoạch ngày hiện tại khi khởi động lại.
 
 ## API
 
